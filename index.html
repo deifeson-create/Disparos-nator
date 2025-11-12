@@ -100,10 +100,9 @@
             display: none;
         }
 
-        /* Estilo para o banner da capa */
+        /* --- Estilo para o banner da capa (Corrigido) --- */
         .banner-image-container {
             width: 100%;
-            max-width: 100%;
             height: 200px; /* Altura fixa para o banner */
             overflow: hidden;
             border-radius: 0.5rem;
@@ -112,13 +111,15 @@
             display: flex;
             justify-content: center;
             align-items: center;
-            background-color: #1e293b; /* Fundo escuro para a capa, se a imagem não preencher */
+            background-color: #1f2937; /* Fundo (cinza-800) */
         }
 
+        /* --- MUDANÇA NO CSS AQUI --- */
         .banner-image-container img {
-            max-width: 100%; /* A imagem não excederá a largura do contêiner */
-            height: auto; /* A altura se ajustará para manter a proporção */
-            object-fit: contain; /* Garante que a imagem inteira seja visível dentro do container */
+            max-width: 100%;
+            /* Troquei 'height: auto' por 'max-height: 100%' */
+            max-height: 100%; /* Garante que a imagem não ultrapasse 200px de altura */
+            object-fit: contain; /* Garante que a imagem inteira apareça */
             display: block;
         }
     </style>
@@ -126,9 +127,11 @@
 <body class="antialiased p-4 md:p-8">
 
     <div class="max-w-7xl mx-auto">
+        
         <div class="banner-image-container">
             <img src="capa.png" alt="Disparos-Nator">
         </div>
+        
         <p id="filterDescription" class="text-lg text-gray-400 mb-8">Filtro: Mostrar apenas interações com TMIC > 00:00:01, agrupados por agente.</p>
 
         <div id="uploadSection" class="bg-gray-800 p-6 rounded-lg shadow-lg mb-8 space-y-4">
@@ -233,8 +236,6 @@
         const kpiTotalArquivo = document.getElementById('kpiTotalArquivo');
         const tableBody = document.getElementById('tableBody');
         const noResultsMessage = document.getElementById('noResultsMessage');
-
-        // --- MUDANÇA (NOVO): Referências do Filtro ---
         const tipoAtendimentoFiltro = document.getElementById('tipoAtendimentoFiltro');
         const filterDescription = document.getElementById('filterDescription');
 
@@ -243,16 +244,14 @@
         const tabBtnEfetividade = document.getElementById('tab-btn-efetividade');
         const panelGeral = document.getElementById('panel-geral');
         const panelEfetividade = document.getElementById('panel-efetividade');
-        
         const kpiMaisEfetivo = document.getElementById('kpiMaisEfetivo');
         const kpiMediaEfetividade = document.getElementById('kpiMediaEfetividade');
         const efetividadeChartCtx = document.getElementById('efetividadeChart').getContext('2d');
-        
         const exportButton = document.getElementById('exportButton');
         
         let efetividadeChart = null;
         let allAgentData = {}; 
-        let rawCsvContent = null; // MUDANÇA (NOVO): Cache do conteúdo do CSV
+        let rawCsvContent = null; 
 
         // --- Event Listener para o Upload ---
         csvFileInput.addEventListener('change', (event) => {
@@ -260,36 +259,31 @@
             if (!file) {
                 return;
             }
-
-            // MUDANÇA (NOVO): Reseta o filtro ao carregar novo arquivo
             tipoAtendimentoFiltro.value = 'ambos';
 
             const reader = new FileReader();
-            reader.readAsText(file, 'ISO-8859-1'); // ou 'UTF-8'
+            reader.readAsText(file, 'ISO-8859-1');
 
             reader.onload = (e) => {
-                rawCsvContent = e.target.result; // MUDANÇA (NOVO): Salva o conteúdo
+                rawCsvContent = e.target.result; 
                 processCSV(rawCsvContent);
             };
-
             reader.onerror = () => {
                 alert('Erro ao ler o arquivo.');
                 rawCsvContent = null;
             };
         });
 
-        // --- MUDANÇA (NOVO): Event Listener para o Filtro ---
+        // --- Event Listener para o Filtro ---
         tipoAtendimentoFiltro.addEventListener('change', () => {
             if (rawCsvContent) {
-                // Re-processa o CSV se ele já estiver carregado
                 processCSV(rawCsvContent);
-                // Volta para a aba principal
                 switchTab('geral');
             }
         });
 
         /**
-         * MUDANÇA (NOVO): Atualiza o texto de descrição do filtro
+         * Atualiza o texto de descrição do filtro
          */
         function updateFilterDescription() {
             const filtroSelecionado = tipoAtendimentoFiltro.value;
@@ -308,9 +302,7 @@
          * Processa o conteúdo do CSV, filtra e renderiza os resultados
          */
         function processCSV(fileContent) {
-            // MUDANÇA (NOVO): Pega o valor atual do filtro
             const filtroSelecionado = tipoAtendimentoFiltro.value;
-
             const lines = fileContent.split('\n');
             if (lines.length === 0) {
                 alert('Arquivo vazio.');
@@ -319,15 +311,13 @@
 
             const headers = lines[0].split(';').map(h => h.trim().replace(/"/g, ''));
             
-            // MUDANÇA: Adiciona busca pela coluna 'ativo/receptivo?'
             const tmicIndex = headers.findIndex(h => h.toLowerCase() === 'tmic');
             const agenteIndex = headers.findIndex(h => h.toLowerCase() === 'agente');
             const protocoloIndex = headers.findIndex(h => h.toLowerCase() === 'protocolo');
             const contatoIndex = headers.findIndex(h => h.toLowerCase() === 'contato');
             const dataIndex = headers.findIndex(h => h.toLowerCase() === 'data de entrada');
-            const tipoIndex = headers.findIndex(h => h.toLowerCase() === 'ativo/receptivo?'); // MUDANÇA (NOVO)
+            const tipoIndex = headers.findIndex(h => h.toLowerCase() === 'ativo/receptivo?'); 
 
-            // MUDANÇA: Atualiza colunas obrigatórias
             const requiredIndices = { tmicIndex, agenteIndex, protocoloIndex, contatoIndex, dataIndex, tipoIndex };
             const missingCol = Object.keys(requiredIndices).find(key => requiredIndices[key] === -1);
 
@@ -338,7 +328,7 @@
                     protocoloIndex: "Protocolo",
                     contatoIndex: "Contato",
                     dataIndex: "Data de Entrada",
-                    tipoIndex: "Ativo/Receptivo?" // MUDANÇA (NOVO)
+                    tipoIndex: "Ativo/Receptivo?" 
                 };
                 alert(`Erro: A coluna "${colNameMap[missingCol]}" não foi encontrada no arquivo.`);
                 return;
@@ -358,12 +348,11 @@
                     continue;
                 }
 
-                // MUDANÇA (NOVO): Aplica o filtro de Ativo/Receptivo
                 const clean = (index) => values[index] ? values[index].trim().replace(/^"|"$/g, '') : '';
                 const tipoAtendimento = clean(tipoIndex).toLowerCase();
 
                 if (filtroSelecionado !== 'ambos' && tipoAtendimento !== filtroSelecionado) {
-                    continue; // Pula a linha se não corresponder ao filtro
+                    continue; 
                 }
                 
                 totalLinhasProcessadas++;
@@ -393,7 +382,7 @@
             
             renderVisaoGeral(allAgentData, totalLinhasProcessadas);
             renderEfetividade(allAgentData);
-            updateFilterDescription(); // MUDANÇA (NOVO): Atualiza descrição do filtro
+            updateFilterDescription(); 
             
             resultsContent.classList.remove('hidden');
         }
@@ -420,7 +409,8 @@
                     const data = agentData[agente];
                     const qtdTotalDisparos = data.totalDisparos;
                     const qtdInteracoes = data.interacoes.length;
-                    const agenteId = agente.replace(/[\s\W]/g, '-'); 
+                    // Garante ID único mesmo com caracteres especiais
+                    const agenteId = 'agent-' + btoa(unescape(encodeURIComponent(agente))).replace(/[^a-zA-Z0-9]/g, '');
 
                     const buttonHtml = (qtdInteracoes > 0)
                         ? `<button class="toggle-btn bg-blue-600 hover:bg-blue-700 text-white" data-target="#details-${agenteId}">+</button>`
@@ -644,14 +634,4 @@
                 tabBtnGeral.classList.add('inactive');
                 tabBtnGeral.classList.remove('active');
 
-                panelEfetividade.classList.remove('hidden');
-                panelGeral.classList.add('hidden');
-                
-                if (Object.keys(allAgentData).length > 0) {
-                   renderEfetividade(allAgentData);
-                }
-            }
-        }
-        
-        tabBtnGeral.addEventListener('click', () => switchTab('geral'));
-        tabBtnEfetividade.addEventListener('click', () => switchTab('efet
+                panelEfeti
